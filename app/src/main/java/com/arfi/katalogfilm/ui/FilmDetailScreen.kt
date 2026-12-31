@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,8 +23,10 @@ import com.arfi.katalogfilm.ui.components.FilmPoster
 @Composable
 fun FilmDetailScreen(
     film: Film?,
+    isFavorite: Boolean,
     onBack: () -> Unit,
-    onOpenSynopsis: (String) -> Unit
+    onOpenSynopsis: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -46,6 +49,10 @@ fun FilmDetailScreen(
                 onClick = { onOpenSynopsis(film.id) },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Sinopsis, Trailer, dan Bagikan") }
+            OutlinedButton(
+                onClick = { onToggleFavorite(film.id) },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (isFavorite) "Hapus dari Favorit" else "Tambah ke Favorit") }
         }
     }
 }

@@ -1,0 +1,38 @@
+package com.arfi.katalogfilm.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.arfi.katalogfilm.ui.components.FilmRowSection
+import com.arfi.katalogfilm.viewmodel.FilmUiState
+
+/** Beranda: jumlah film, film populer, film terbaru, dan rekomendasi. */
+@Composable
+fun HomeScreen(
+    state: FilmUiState,
+    onFilmClick: (String) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        item {
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Text("Katalog Film", style = MaterialTheme.typography.headlineMedium)
+                Text("${state.films.size} film di katalog, ${state.favoriteFilms.size} favorit")
+            }
+        }
+        item { FilmRowSection("Film Populer", state.popularFilms, onFilmClick) }
+        item { FilmRowSection("Film Terbaru", state.newestFilms, onFilmClick) }
+        item { FilmRowSection("Rekomendasi", state.recommendedFilms, onFilmClick) }
+    }
+}
