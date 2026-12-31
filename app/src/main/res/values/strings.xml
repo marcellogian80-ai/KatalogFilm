@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Katalog Film</string>
+    <string name="detail_activity_label">Sinopsis Film</string>
+</resources>
