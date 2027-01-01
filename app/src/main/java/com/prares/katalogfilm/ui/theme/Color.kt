@@ -1,4 +1,4 @@
-package com.arfi.katalogfilm.ui.theme
+package com.prares.katalogfilm.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

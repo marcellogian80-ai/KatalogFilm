@@ -1,4 +1,4 @@
-package com.arfi.katalogfilm
+package com.prares.katalogfilm
 
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4

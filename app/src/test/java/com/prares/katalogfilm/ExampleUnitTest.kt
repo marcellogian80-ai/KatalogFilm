@@ -1,4 +1,4 @@
-package com.arfi.katalogfilm
+package com.prares.katalogfilm
 
 import org.junit.Test
 
