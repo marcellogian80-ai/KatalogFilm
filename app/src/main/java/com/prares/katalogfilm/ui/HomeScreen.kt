@@ -14,7 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.prares.katalogfilm.ui.components.ErrorMessage
 import com.prares.katalogfilm.ui.components.FilmRowSection
+import com.prares.katalogfilm.ui.components.LoadingMessage
 import com.prares.katalogfilm.viewmodel.FilmUiState
 
 /** Beranda: jumlah film, film populer, film terbaru, dan rekomendasi. */
@@ -23,7 +25,9 @@ fun HomeScreen(
     state: FilmUiState,
     onFilmClick: (String) -> Unit,
     onAddFilm: () -> Unit,
-    onSeedSample: () -> Unit
+    onSeedSample: () -> Unit,
+    onRetry: () -> Unit,
+    onTestNotification: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -37,7 +41,15 @@ fun HomeScreen(
             }
         }
         if (state.isLoading) {
-            item { Text("Memuat film...", modifier = Modifier.padding(horizontal = 16.dp)) }
+            item { LoadingMessage(modifier = Modifier.padding(horizontal = 16.dp)) }
+        } else if (state.errorMessage != null) {
+            item {
+                ErrorMessage(
+                    message = state.errorMessage,
+                    onRetry = onRetry,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
         } else if (state.films.isEmpty()) {
             item {
                 Column(
@@ -58,6 +70,12 @@ fun HomeScreen(
             item { FilmRowSection("Film Terbaru", state.newestFilms, onFilmClick) }
             if (state.recommendedFilms.isNotEmpty()) {
                 item { FilmRowSection("Rekomendasi", state.recommendedFilms, onFilmClick) }
+            }
+            item {
+                OutlinedButton(
+                    onClick = onTestNotification,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                ) { Text("Uji Notifikasi") }
             }
         }
     }

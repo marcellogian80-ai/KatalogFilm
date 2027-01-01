@@ -14,9 +14,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.prares.katalogfilm.ui.components.ErrorMessage
 import com.prares.katalogfilm.ui.components.FavoriteButton
 import com.prares.katalogfilm.ui.components.FilmCard
 import com.prares.katalogfilm.ui.components.GenreChips
+import com.prares.katalogfilm.ui.components.LoadingMessage
 import com.prares.katalogfilm.viewmodel.FilmUiState
 
 /** Daftar film. State pencarian dan genre sekarang datang dari ViewModel. */
@@ -26,7 +28,8 @@ fun FilmListScreen(
     onQueryChange: (String) -> Unit,
     onGenreSelected: (String) -> Unit,
     onFilmClick: (String) -> Unit,
-    onToggleFavorite: (String) -> Unit
+    onToggleFavorite: (String) -> Unit,
+    onRetry: () -> Unit
 ) {
     val visibleFilms = state.visibleFilms
 
@@ -51,10 +54,14 @@ fun FilmListScreen(
             selectedGenre = state.activeGenre,
             onGenreSelected = onGenreSelected
         )
-        Text("${visibleFilms.size} film ditemukan")
-        if (visibleFilms.isEmpty()) {
+        if (state.isLoading) {
+            LoadingMessage()
+        } else if (state.errorMessage != null) {
+            ErrorMessage(message = state.errorMessage, onRetry = onRetry)
+        } else if (visibleFilms.isEmpty()) {
             Text("Tidak ada film yang cocok. Coba judul atau genre lain.")
         } else {
+            Text("${visibleFilms.size} film ditemukan")
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)

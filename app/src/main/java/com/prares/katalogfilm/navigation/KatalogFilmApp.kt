@@ -1,5 +1,9 @@
 package com.prares.katalogfilm.navigation
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -7,10 +11,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -28,6 +37,7 @@ import androidx.navigation.navArgument
 import com.prares.katalogfilm.R
 import com.prares.katalogfilm.data.FilmRepository
 import com.prares.katalogfilm.data.local.FilmDatabase
+import com.prares.katalogfilm.notifications.FilmNotifier
 import com.prares.katalogfilm.ui.FavoritesScreen
 import com.prares.katalogfilm.ui.FilmDetailScreen
 import com.prares.katalogfilm.ui.FilmFormScreen
@@ -36,6 +46,7 @@ import com.prares.katalogfilm.ui.HomeScreen
 import com.prares.katalogfilm.ui.ManageFilmsScreen
 import com.prares.katalogfilm.viewmodel.FilmViewModel
 import com.prares.katalogfilm.viewmodel.FilmViewModelFactory
+import kotlinx.coroutines.launch
 
 private const val HOME = "home"
 private const val FILMS = "films"
@@ -67,6 +78,47 @@ fun KatalogFilmApp() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+
+    fun showMessage(message: String) {
+        coroutineScope.launch { snackbarHostState.showSnackbar(message) }
+    }
+
+    // Notifikasi disimpan sementara selama dialog izin Android 13+ masih terbuka.
+    var pendingNotification by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val info = pendingNotification
+        pendingNotification = null
+        if (granted && info != null) {
+            FilmNotifier.show(context, info.first, info.second)
+        } else if (!granted) {
+            showMessage("Izin notifikasi ditolak. Aplikasi tetap bisa dipakai.")
+        }
+    }
+
+    fun notifyOrRequest(title: String, message: String) {
+        if (FilmNotifier.hasPermission(context)) {
+            FilmNotifier.show(context, title, message)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pendingNotification = title to message
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    fun deleteFilm(filmId: String, onDeleted: () -> Unit = {}) {
+        viewModel.deleteFilm(
+            filmId,
+            onSuccess = {
+                onDeleted()
+                showMessage("Film berhasil dihapus")
+            },
+            onFailure = { showMessage("Film gagal dihapus") }
+        )
+    }
+
     fun navigateToTab(route: String) {
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -92,6 +144,7 @@ fun KatalogFilmApp() {
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             // Bottom bar hanya tampil di menu utama, tidak di halaman detail.
             if (mainTabs.any { it.route == currentRoute }) {
@@ -119,7 +172,11 @@ fun KatalogFilmApp() {
                     state = state,
                     onFilmClick = ::openDetail,
                     onAddFilm = { openForm() },
-                    onSeedSample = viewModel::loadSampleFilms
+                    onSeedSample = viewModel::loadSampleFilms,
+                    onRetry = viewModel::observeFilms,
+                    onTestNotification = {
+                        notifyOrRequest("Katalog Film", "Notifikasi lokal sudah aktif")
+                    }
                 )
             }
             composable(FILMS) {
@@ -128,7 +185,8 @@ fun KatalogFilmApp() {
                     onQueryChange = viewModel::updateSearchQuery,
                     onGenreSelected = viewModel::selectGenre,
                     onFilmClick = ::openDetail,
-                    onToggleFavorite = viewModel::toggleFavorite
+                    onToggleFavorite = viewModel::toggleFavorite,
+                    onRetry = viewModel::observeFilms
                 )
             }
             composable(FAVORITES) {
@@ -143,7 +201,7 @@ fun KatalogFilmApp() {
                     films = state.films,
                     onAddFilm = { openForm() },
                     onEditFilm = { openForm(it) },
-                    onDeleteFilm = viewModel::deleteFilm
+                    onDeleteFilm = { deleteFilm(it) }
                 )
             }
             composable(
@@ -158,10 +216,7 @@ fun KatalogFilmApp() {
                     onOpenSynopsis = { openDetailActivity(context, it) },
                     onToggleFavorite = viewModel::toggleFavorite,
                     onEdit = { openForm(it) },
-                    onDelete = {
-                        viewModel.deleteFilm(it)
-                        goBack(entry)
-                    }
+                    onDelete = { deleteFilm(it, onDeleted = { goBack(entry) }) }
                 )
             }
             composable(
@@ -179,9 +234,19 @@ fun KatalogFilmApp() {
                 } else {
                     FilmFormScreen(
                         film = film,
-                        onSave = {
-                            viewModel.saveFilm(it)
-                            goBack(entry)
+                        isSaving = state.isSaving,
+                        onSave = { newFilm ->
+                            // film == null artinya form sedang dalam mode tambah.
+                            val title = if (film == null) "Film baru ditambahkan" else "Film diperbarui"
+                            viewModel.saveFilm(
+                                newFilm,
+                                onSuccess = {
+                                    goBack(entry)
+                                    showMessage("${newFilm.title} berhasil disimpan")
+                                    notifyOrRequest(title, newFilm.title)
+                                },
+                                onFailure = { showMessage("Film gagal disimpan. Coba lagi.") }
+                            )
                         },
                         onCancel = { goBack(entry) }
                     )

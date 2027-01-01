@@ -11,7 +11,9 @@ data class FilmUiState(
     val searchQuery: String = "",
     val selectedGenre: String = ALL_GENRES,
     val favoriteIds: Set<String> = emptySet(),
-    val isLoading: Boolean = true
+    val isLoading: Boolean = true,
+    val errorMessage: String? = null,
+    val isSaving: Boolean = false
 ) {
     /** Genre yang benar-benar ada di katalog, untuk pilihan filter. */
     val genres: List<String>
@@ -25,7 +27,7 @@ data class FilmUiState(
     val visibleFilms: List<Film>
         get() = films.filter { film ->
             film.title.contains(searchQuery.trim(), ignoreCase = true) &&
-                    (activeGenre == ALL_GENRES || film.genre == activeGenre)
+                (activeGenre == ALL_GENRES || film.genre == activeGenre)
         }
 
     val favoriteFilms: List<Film>

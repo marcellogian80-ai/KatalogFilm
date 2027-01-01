@@ -9,7 +9,7 @@ import com.prares.katalogfilm.DetailActivity
 import com.prares.katalogfilm.model.Film
 
 /** Kunci data yang dititipkan ke DetailActivity lewat putExtra. */
-const val EXTRA_FILM_ID = "com.arfi.katalogfilm.EXTRA_FILM_ID"
+const val EXTRA_FILM_ID = "com.prares.katalogfilm.EXTRA_FILM_ID"
 
 /** Intent EKSPLISIT: tujuan disebut jelas, yaitu DetailActivity. */
 fun openDetailActivity(context: Context, filmId: String) {
